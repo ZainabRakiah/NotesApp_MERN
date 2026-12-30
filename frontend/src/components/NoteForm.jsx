@@ -10,7 +10,7 @@
 
 import { useState, useEffect } from "react";
 
-const NoteForm = ({ onSubmit, editingNote, onCancelEdit }) => {
+const NoteForm = ({ onSubmit, editingNote, onCancelEdit, isSaving }) => {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
 
@@ -25,10 +25,11 @@ const NoteForm = ({ onSubmit, editingNote, onCancelEdit }) => {
     }
   }, [editingNote]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSubmit({ title, content });
-    if (!editingNote) {
+    if (isSaving) return;
+    const saved = await onSubmit({ title, content });
+    if (saved && !editingNote) {
       setTitle("");
       setContent("");
     }
@@ -41,7 +42,7 @@ const NoteForm = ({ onSubmit, editingNote, onCancelEdit }) => {
         <span className="badge">{editingNote ? "UPDATE" : "CREATE"}</span>
       </h3>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} aria-busy={isSaving}>
         <div className="form-group">
           <label htmlFor="title">Title</label>
           <input
@@ -51,6 +52,7 @@ const NoteForm = ({ onSubmit, editingNote, onCancelEdit }) => {
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Note title"
             required
+            disabled={isSaving}
           />
         </div>
 
@@ -62,18 +64,20 @@ const NoteForm = ({ onSubmit, editingNote, onCancelEdit }) => {
             onChange={(e) => setContent(e.target.value)}
             placeholder="Write your note here..."
             required
+            disabled={isSaving}
           />
         </div>
 
         <div className="note-form-actions">
-          <button type="submit" className="btn btn-primary">
-            {editingNote ? "Update Note" : "Add Note"}
+          <button type="submit" className="btn btn-primary" disabled={isSaving}>
+            {isSaving ? "Saving..." : editingNote ? "Update Note" : "Add Note"}
           </button>
           {editingNote && (
             <button
               type="button"
               className="btn btn-secondary"
               onClick={onCancelEdit}
+              disabled={isSaving}
             >
               Cancel
             </button>
